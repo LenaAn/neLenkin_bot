@@ -35,7 +35,12 @@ def fetch_leaderboard() -> Optional[dict]:
         response.raise_for_status()
         return response.json()
     except requests.exceptions.HTTPError as e:
-        aoc_logger.warning(f"Couldn't get AoC leaderboard: {e}")
+        aoc_logger.warning(
+            "Couldn't get AoC leaderboard: "
+            f"status={e.response.status_code}, "
+            f"reason={e.response.reason}, "
+            f"body={e.response.text}"
+        )
         return None
     except Exception as e:
         aoc_logger.error(f"Unexpected error fetching AoC leaderboard: {e}")
