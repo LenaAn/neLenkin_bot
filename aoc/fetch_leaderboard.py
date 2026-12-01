@@ -69,6 +69,14 @@ def format_leaderboard(data: dict) -> str:
 
     lines = ["<b>🎄 Advent of Code — Таблица лидеров</b>\n"]
 
+    # Calculate column width
+    max_name_length = max(
+        len(member.get("name") or f"Аноним #{member.get('id', '?')}")
+        for member in active_members
+    )
+
+    lines = ["<pre>"]
+
     for i, member in enumerate(active_members, 1):
         name = member.get("name") or f"Аноним #{member.get('id', '?')}"
         stars = member.get("stars", 0)
@@ -84,7 +92,13 @@ def format_leaderboard(data: dict) -> str:
         else:
             medal = ""
 
-        lines.append(f"{i}. <b>{name}</b> — ⭐{stars} ({score} {pluralize_points(score)}){medal}")
+        lines.append(
+            f"{i:>2}. {name:<{max_name_length}}  "
+            f"⭐{stars}  "
+            f"{score:>6} {pluralize_points(score):>6}{medal}"
+        )
+
+    lines.append("</pre>")
 
     return "\n".join(lines)
 
