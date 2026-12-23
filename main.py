@@ -1,17 +1,32 @@
 import logging
-from telegram.ext import (filters, ApplicationBuilder, CommandHandler, MessageHandler, CallbackQueryHandler,
-                          PicklePersistence, PollAnswerHandler)
 
-from courses import course_handlers
-from handlers import admin_commands, button_handlers, menu, leetcode_mock_handlers
-from users import intro_handler, email_contact_handler, location_handler
-from notifications import notifications
-from membership import (boosty_handlers, fetch_patrons, fetch_boosty_patrons, club_points, membership,
-                        patreon_handlers, convert_points_to_membership)
-from monitoring import calculate_metrics_and_report
-from random_coffee import random_coffee_notifications
+from telegram.ext import (
+    ApplicationBuilder,
+    CallbackQueryHandler,
+    CommandHandler,
+    MessageHandler,
+    PicklePersistence,
+    PollAnswerHandler,
+    filters,
+)
+
 import settings
+from courses import course_handlers
+from handlers import admin_commands, button_handlers, leetcode_mock_handlers, menu
 from leetcode_pairs import leetcode_notifications
+from membership import (
+    boosty_handlers,
+    club_points,
+    convert_points_to_membership,
+    fetch_boosty_patrons,
+    fetch_patrons,
+    membership,
+    patreon_handlers,
+)
+from monitoring import calculate_metrics_and_report
+from notifications import notifications
+from random_coffee import random_coffee_notifications
+from users import email_contact_handler, intro_handler, location_handler
 
 logging.basicConfig(
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
@@ -48,7 +63,12 @@ if __name__ == '__main__':
     application.add_handler(admin_commands.course_get_users_conv_handler)
     application.add_handler(admin_commands.leetcode_new_topic_broadcast)
     application.add_handler(
-        CommandHandler('create_certificate', admin_commands.create_certificate,
+        CommandHandler('certificate_completion',
+                       lambda update, context:  admin_commands.create_certificate(update, context, 'completion'),
+                       filters.ChatType.PRIVATE))
+    application.add_handler(
+        CommandHandler('certificate_thank_you',
+                       lambda update, context:  admin_commands.create_certificate(update, context, 'thank_you'),
                        filters.ChatType.PRIVATE))
     application.add_handler(leetcode_mock_handlers.leetcode_register_handler)
     application.add_handler(intro_handler.intro_conv_handler)
