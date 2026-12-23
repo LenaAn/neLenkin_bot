@@ -1,23 +1,36 @@
-import os
+import asyncio
+from io import BytesIO
 import logging
 import math
-from typing import Callable
+import os
+from pathlib import Path
+from collections.abc import Callable
 
 from dotenv import load_dotenv
-
 from sqlalchemy.orm import Session
-
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
-from telegram.ext import CallbackQueryHandler, CommandHandler, ContextTypes, ConversationHandler, MessageHandler, filters
+from telegram.ext import (
+    CallbackQueryHandler,
+    CommandHandler,
+    ContextTypes,
+    ConversationHandler,
+    MessageHandler,
+    filters,
+)
 
 import constants
-from courses import course_helpers
 import helpers
 import models
 import settings
 from certificates import create_certificates
+from courses import course_helpers
+from membership import (
+    fetch_boosty_patrons,
+    fetch_patrons,
+    membership,
+    update_membership,
+)
 from monitoring import push_monitoring, update_users_in_db
-from membership import fetch_patrons, fetch_boosty_patrons, membership, update_membership
 
 
 def is_admin_id(tg_id: int) -> bool:
@@ -710,23 +723,33 @@ course_get_users_conv_handler = ConversationHandler(
 
 
 @is_admin
-async def create_certificate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    logging.info(f"create_certificate handler triggered by {helpers.repr_user_from_update(update)}")
+async def create_certificate(update: Update, context: ContextTypes.DEFAULT_TYPE, certificate_type: str) -> None:
+    logging.info(f"create_certificate {certificate_type} handler triggered by {helpers.repr_user_from_update(update)}")
+    if certificate_type not in ('completion', 'thank_you'):
+        raise ValueError('invalid certificate type!')
 
     args = context.args
-    if len(args) != 2:
-        await update.message.reply_text("Usage: /create_certificate <name> <tag>")
+    name: str | None = None
+    tag: str | None = None
+
+    if len(args) == 1:
+        tag: str = args[0]
+    elif len(args) == 2:
+        name: str = args[0]
+        tag: str = args[1]
+    else:
+        await update.message.reply_text("Usage: /certificate_completion <name> [<tag>] or "
+                                        "/certificate_thank_you <name> [<tag>]")
         return
 
-    name: str = args[0]
-    tag: str = args[1]
-
-    output_file: str = await create_certificates.create_certificates(name, tag)
-    with open(f"/tmp/latex/{output_file}", "rb") as thank_you_file:
-        await context.bot.send_document(
-            chat_id=settings.ADMIN_CHAT_ID,
-            document=thank_you_file,
-        )
+    output_file: str = await create_certificates.create_certificates(name, tag, certificate_type)
+    certificate_path = Path("/tmp/latex") / output_file
+    certificate = await asyncio.to_thread(certificate_path.read_bytes)
+    await context.bot.send_document(
+        chat_id=settings.ADMIN_CHAT_ID,
+        document=BytesIO(certificate),
+        filename=certificate_path.name
+    )
 
 
 @is_admin
